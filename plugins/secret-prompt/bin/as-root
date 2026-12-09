@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# as-root: run one command as root after the user types their password in a
+# system popup. Made for Claude Code, whose shell has no terminal, so a normal
+# terminal password prompt can't work there. The password goes straight to the
+# operating system; this script and Claude never see it.
+#
+#   as-root <program> [args...]
+#
+# Linux: pkexec (polkit's password box). macOS: osascript's administrator dialog.
+# Arguments are passed as a list, never glued into a shell string on Linux, so
+# quotes, $ and ; in them stay literal.
+set -u
+
+die() { printf 'as-root: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+[ $# -ge 1 ] || die "usage: as-root <program> [args...]" 2
+case "$1" in -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
+
+prog=$(command -v -- "$1") || die "command not found: $1" 127
+shift
+
+case "$(uname -s)" in
+  Linux)
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || die "no desktop session (DISPLAY/WAYLAND_DISPLAY unset); the password popup needs one. Run this in a terminal instead." 3
+    command -v pkexec >/dev/null || die "pkexec not found. Install polkit (e.g. apt install pkexec / dnf install polkit)." 3
+    pkexec --disable-internal-agent --keep-cwd "$prog" "$@"
+    rc=$?
+    case $rc in
+      126) die "cancelled: the password box was closed or the password was wrong." 126 ;;
+      127) die "pkexec failed (exit 127). Either the command itself exited 127, or no polkit authentication agent is running. Most desktops start one; if yours doesn't, start one (e.g. /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &) and retry." 127 ;;
+    esac
+    exit $rc
+    ;;
+  Darwin)
+    # ponytail: written for macOS but not yet tested on a real Mac.
+    # Each argument is quoted by AppleScript's own 'quoted form of', so no
+    # hand-rolled escaping is involved.
+    osascript - "$prog" "$@" <<'APPLESCRIPT'
+on run argv
+  set cmd to ""
+  repeat with a in argv
+    set cmd to cmd & quoted form of (a as text) & " "
+  end repeat
+  try
+    return do shell script cmd with prompt ("Claude Code wants to run as administrator: " & cmd) with administrator privileges
+  on error errMsg number errNum
+    if errNum is -128 then error "cancelled: the password box was closed." number 126
+    error errMsg number errNum
+  end try
+end run
+APPLESCRIPT
+    ;;
+  *) die "unsupported system: $(uname -s). Linux and macOS only." 3 ;;
+esac

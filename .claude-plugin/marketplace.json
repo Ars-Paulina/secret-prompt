@@ -1,0 +1,14 @@
+{
+  "name": "secret-prompt",
+  "description": "Run admin (root) commands from Claude Code by typing your password in a system popup.",
+  "owner": {
+    "name": "Ars-Paulina"
+  },
+  "plugins": [
+    {
+      "name": "secret-prompt",
+      "source": "./plugins/secret-prompt",
+      "description": "Admin-password popup for Claude Code (Linux + macOS)."
+    }
+  ]
+}

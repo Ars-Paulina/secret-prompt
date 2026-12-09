@@ -1,0 +1,17 @@
+{
+  "name": "secret-prompt",
+  "version": "0.1.0",
+  "description": "Lets Claude Code run admin (root) commands: you type your password in a system popup, which Claude never sees.",
+  "author": {
+    "name": "Ars-Paulina"
+  },
+  "repository": "https://github.com/Ars-Paulina/secret-prompt",
+  "license": "MIT",
+  "keywords": [
+    "sudo",
+    "pkexec",
+    "polkit",
+    "password",
+    "admin"
+  ]
+}
